@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>QFD Kvíz</title>
+<style>
+:root{
+  --bg:#f4f5f8;--surface:#fff;--surface-2:#eef0f5;--fg:#15171c;--muted:#5b6170;--line:#dde0e8;
+  --accent:#5b43e0;--accent-fg:#fff;--good:#2fa363;--bad:#e2445c;
+  --c0:#e2445c;--c1:#2b74d6;--c2:#d8922a;--c3:#2fa363;
+  --r:13px;--shadow:0 6px 24px rgba(20,23,40,.10);
+  --fh:"Space Grotesk",system-ui,sans-serif;--fb:"Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f1116;--surface:#181b22;--surface-2:#20242e;--fg:#eef0f5;--muted:#9aa2b4;--line:#2a2f3a;
+  --accent:#8b78ff;--accent-fg:#13111f;--good:#47c07f;--bad:#f05f76;
+  --c0:#f05f76;--c1:#4e92ea;--c2:#ecab57;--c3:#47c07f;--shadow:0 6px 28px rgba(0,0,0,.45);color-scheme:dark;
+}}
+:root[data-theme=dark]{
+  --bg:#0f1116;--surface:#181b22;--surface-2:#20242e;--fg:#eef0f5;--muted:#9aa2b4;--line:#2a2f3a;
+  --accent:#8b78ff;--accent-fg:#13111f;--good:#47c07f;--bad:#f05f76;
+  --c0:#f05f76;--c1:#4e92ea;--c2:#ecab57;--c3:#47c07f;--shadow:0 6px 28px rgba(0,0,0,.45);color-scheme:dark;
+}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font-family:var(--fb);line-height:1.5;
+  padding:22px max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--fh);margin:0;line-height:1.15}
+.wrap{max-width:760px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.logo{width:34px;height:34px;border-radius:9px;background:var(--accent);color:var(--accent-fg);display:grid;place-items:center;font-family:var(--fh);font-weight:700;font-size:18px;flex:none}
+.brand h1{font-size:20px}.brand .sub{font-size:12px;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.btn{font-family:var(--fh);font-weight:600;font-size:15px;border-radius:11px;padding:12px 18px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.big{font-size:17px;padding:16px 22px;width:100%}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.ghost{background:transparent}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row.between{justify-content:space-between;align-items:center}
+input,select{font-family:var(--fb);font-size:16px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--fg);width:100%}
+label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);display:block;margin:0 0 5px}
+.muted{color:var(--muted)}.sp{height:12px}
+.code{font-family:var(--fh);font-weight:700;font-size:clamp(42px,11vw,66px);letter-spacing:.14em;color:var(--accent);line-height:1}
+.players{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;animation:pop .3s ease}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.q-meta{display:flex;align-items:center;gap:12px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+.timer{margin-left:auto;font-family:var(--fh);font-weight:700;font-size:24px;color:var(--fg);font-variant-numeric:tabular-nums}
+.q-text{font-family:var(--fh);font-size:clamp(20px,3vw,28px);font-weight:600;margin-bottom:18px;text-wrap:balance}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+@media (max-width:540px){.answers{grid-template-columns:1fr}}
+.ans{display:flex;align-items:center;gap:12px;padding:16px;border-radius:12px;color:#fff;font-weight:600;font-size:16px;border:none;text-align:left;min-height:62px;font-family:inherit;cursor:pointer;width:100%}
+.ans:disabled{cursor:default}
+.ans .tag{width:26px;height:26px;border-radius:7px;background:rgba(0,0,0,.22);display:grid;place-items:center;font-family:var(--fh);font-weight:700;flex:none}
+.ans.a0{background:var(--c0)}.ans.a1{background:var(--c1)}.ans.a2{background:var(--c2)}.ans.a3{background:var(--c3)}
+.ans.a4{background:#7a5bd0}.ans.dim{opacity:.32;filter:saturate(.6)}
+.ans .cnt{margin-left:auto;background:rgba(0,0,0,.22);border-radius:999px;padding:2px 10px;font-size:14px;font-variant-numeric:tabular-nums;flex:none}
+.ans .tick{margin-left:auto;font-size:20px;flex:none}
+.bar{margin-top:16px;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted)}
+.prog{flex:1;height:8px;background:var(--surface-2);border-radius:999px;overflow:hidden}.prog>i{display:block;height:100%;background:var(--accent);width:0;transition:width .35s}
+.lb{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.lb-row{display:flex;align-items:center;gap:12px;background:var(--surface-2);border-radius:11px;padding:11px 14px}
+.lb-row .rk{font-family:var(--fh);font-weight:700;width:24px;color:var(--muted);flex:none}
+.lb-row .nm{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row .pts{margin-left:auto;font-family:var(--fh);font-weight:700;font-variant-numeric:tabular-nums;flex:none}
+.lb-row .d{font-size:12px;color:var(--good);flex:none}.lb-row.me{outline:2px solid var(--accent)}
+.center{text-align:center;padding:30px 10px}
+.big{font-family:var(--fh);font-weight:700;font-size:30px;margin:8px 0}.big.good{color:var(--good)}.big.bad{color:var(--bad)}
+.qedit{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:var(--surface-2)}
+.qedit .opt{display:flex;align-items:center;gap:8px;margin-top:8px}
+.qedit .opt input[type=radio]{width:auto;flex:none}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.ok{color:var(--good);font-size:14px}
+a{color:var(--accent)}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs .btn{flex:1}
+small{font-size:12px;color:var(--muted)}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><div class="logo">?</div><div><h1>QFD Kvíz</h1><div class="sub">élő kvíz a képzési szünetekbe</div></div></div>
+  <div id="app"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+"use strict";
+const SUPABASE_URL = "https://fnnzwtrvvymaadmiiiba.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HeddJWutCC1gwEHp7Sv08w_-ZSqzgiA";
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { realtime: { params: { eventsPerSecond: 10 } } });
+const app = document.getElementById('app');
+const TAGS = ["A","B","C","D","E"];
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const code4 = () => { const c="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s=""; for(let i=0;i<4;i++) s+=c[Math.floor(Math.random()*c.length)]; return s; };
+const pts = (correct, ms, limit) => correct ? Math.round(1000*(1 - 0.5*Math.min(ms,limit)/limit)) : 0;
+
+// ---------- HOME ----------
+function home(){
+  cleanup();
+  app.innerHTML = `
+    <div class="card">
+      <h2 style="margin-bottom:6px">Üdv!</h2>
+      <p class="muted" style="margin-top:0">Indíts egy játékot vezetőként (kivetítő), vagy csatlakozz résztvevőként a telefonodról.</p>
+      <div class="sp"></div>
+      <button class="btn primary big" id="bHost">Vezető / Kivetítő</button>
+      <div class="sp"></div>
+      <button class="btn big" id="bJoin">Csatlakozás játékosként</button>
+    </div>`;
+  document.getElementById('bHost').onclick = hostDash;
+  document.getElementById('bJoin').onclick = () => joinScreen();
+}
+
+// ---------- HOST: dashboard (quiz list + editor) ----------
+async function hostDash(){
+  cleanup();
+  app.innerHTML = `<div class="card"><p class="muted">Kvízek betöltése...</p></div>`;
+  const { data: quizzes, error } = await sb.from('quizzes').select('id,title,created_at').order('created_at',{ascending:false});
+  if(error){ app.innerHTML = errCard(error.message); return; }
+  app.innerHTML = `
+    <div class="card">
+      <div class="row between"><h2>Kvízek</h2><button class="btn primary" id="bNew">Új kvíz</button></div>
+      <div class="sp"></div>
+      <div id="qlist"></div>
+    </div>
+    <button class="btn ghost" id="bBack">Vissza</button>`;
+  document.getElementById('bBack').onclick = home;
+  document.getElementById('bNew').onclick = () => editQuiz(null);
+  const ql = document.getElementById('qlist');
+  if(!quizzes.length){ ql.innerHTML = `<p class="muted">Még nincs kvíz. Hozz létre egyet az "Új kvíz" gombbal.</p>`; }
+  else ql.innerHTML = quizzes.map(q=>`
+    <div class="row between" style="padding:10px 0;border-top:1px solid var(--line)">
+      <div style="min-width:0"><strong>${esc(q.title)}</strong></div>
+      <div class="row">
+        <button class="btn" data-edit="${q.id}">Szerkeszt</button>
+        <button class="btn primary" data-start="${q.id}">Indít</button>
+      </div>
+    </div>`).join("");
+  ql.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editQuiz(b.dataset.edit));
+  ql.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startGame(b.dataset.start));
+}
+
+// ---------- HOST: quiz editor ----------
+async function editQuiz(quizId){
+  cleanup();
+  let quiz = { title:"" }, questions = [];
+  if(quizId){
+    const { data:q } = await sb.from('quizzes').select('*').eq('id',quizId).single();
+    quiz = q || quiz;
+    const { data:qs } = await sb.from('questions').select('*').eq('quiz_id',quizId).order('position');
+    questions = (qs||[]).map(x=>({ id:x.id, text:x.text, options:x.options, correct_index:x.correct_index, time_limit_ms:x.time_limit_ms }));
+  }
+  if(!questions.length) questions = [ blankQ() ];
+  function blankQ(){ return { text:"", options:["","","",""], correct_index:0, time_limit_ms:20000 }; }
+  function render(){
+    app.innerHTML = `
+      <div class="card">
+        <label>Kvíz címe</label>
+        <input id="title" value="${esc(quiz.title)}" placeholder="pl. Minőségügyi szünet-kvíz">
+        <div class="sp"></div>
+        <div id="qs"></div>
+        <button class="btn" id="bAddQ">+ Kérdés hozzáadása</button>
+        <div class="sp"></div>
+        <div class="row"><button class="btn primary" id="bSave">Mentés</button><button class="btn ghost" id="bCancel">Mégse</button></div>
+        <div id="msg"></div>
+      </div>`;
+    const qs = document.getElementById('qs');
+    qs.innerHTML = questions.map((q,i)=>`
+      <div class="qedit">
+        <div class="row between"><strong>${i+1}. kérdés</strong>${questions.length>1?`<button class="btn ghost" data-del="${i}">Törlés</button>`:''}</div>
+        <div class="sp"></div>
+        <input data-q="${i}" value="${esc(q.text)}" placeholder="A kérdés szövege">
+        ${q.options.map((o,j)=>`
+          <div class="opt">
+            <input type="radio" name="corr${i}" ${q.correct_index===j?'checked':''} data-corr="${i}:${j}" title="Helyes válasz">
+            <input data-opt="${i}:${j}" value="${esc(o)}" placeholder="${TAGS[j]} válasz">
+          </div>`).join("")}
+        <div class="sp"></div>
+        <label>Válaszidő (mp)</label>
+        <input type="number" data-time="${i}" value="${Math.round(q.time_limit_ms/1000)}" min="5" max="120" style="max-width:120px">
+      </div>`).join("");
+    qs.querySelectorAll('[data-q]').forEach(el=>el.oninput=e=>questions[+el.dataset.q].text=e.target.value);
+    qs.querySelectorAll('[data-opt]').forEach(el=>el.oninput=e=>{const[i,j]=el.dataset.opt.split(':').map(Number);questions[i].options[j]=e.target.value;});
+    qs.querySelectorAll('[data-corr]').forEach(el=>el.onchange=e=>{const[i,j]=el.dataset.corr.split(':').map(Number);questions[i].correct_index=j;});
+    qs.querySelectorAll('[data-time]').forEach(el=>el.oninput=e=>questions[+el.dataset.time].time_limit_ms=Math.max(5,Math.min(120,+e.target.value||20))*1000);
+    qs.querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{questions.splice(+el.dataset.del,1);render();});
+    document.getElementById('bAddQ').onclick=()=>{questions.push(blankQ());render();};
+    document.getElementById('bCancel').onclick=hostDash;
+    document.getElementById('title').oninput=e=>quiz.title=e.target.value;
+    document.getElementById('bSave').onclick=save;
+  }
+  async function save(){
+    const msg=document.getElementById('msg');
+    if(!quiz.title.trim()){ msg.innerHTML=`<div class="err">Adj címet a kvíznek.</div>`; return; }
+    for(const q of questions){ if(!q.text.trim()||q.options.filter(o=>o.trim()).length<2){ msg.innerHTML=`<div class="err">Minden kérdéshez kell szöveg és legalább 2 válasz.</div>`; return; } }
+    msg.innerHTML=`<small>Mentés...</small>`;
+    let qid=quizId;
+    if(qid){ await sb.from('quizzes').update({title:quiz.title}).eq('id',qid); await sb.from('questions').delete().eq('quiz_id',qid); }
+    else { const {data,error}=await sb.from('quizzes').insert({title:quiz.title}).select().single(); if(error){msg.innerHTML=errLine(error.message);return;} qid=data.id; }
+    const rows=questions.map((q,i)=>({quiz_id:qid,position:i,text:q.text,options:q.options.filter(o=>o.trim()),correct_index:Math.min(q.correct_index,q.options.filter(o=>o.trim()).length-1),time_limit_ms:q.time_limit_ms}));
+    const {error:e2}=await sb.from('questions').insert(rows);
+    if(e2){ msg.innerHTML=errLine(e2.message); return; }
+    hostDash();
+  }
+  render();
+}
+
+// ---------- HOST: run a live game ----------
+let subs = [];
+function cleanup(){ subs.forEach(s=>{try{sb.removeChannel(s);}catch(e){}}); subs=[]; if(window._tick){clearInterval(window._tick);window._tick=null;} }
+
+async function startGame(quizId){
+  cleanup();
+  const { data:qs } = await sb.from('questions').select('*').eq('quiz_id',quizId).order('position');
+  if(!qs || !qs.length){ app.innerHTML=errCard("Ennek a kvíznek nincs kérdése."); return; }
+  const code = code4();
+  const { data:game, error } = await sb.from('games').insert({ quiz_id:quizId, code, status:'lobby', current_q:-1 }).select().single();
+  if(error){ app.innerHTML=errCard(error.message); return; }
+  const questions = qs;
+  let players = [];
+  // subscribe players
+  const ch = sb.channel('g-'+game.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'players',filter:'game_id=eq.'+game.id},p=>{ players.push(p.new); if(game.status==='lobby') drawLobby(); })
+    .subscribe();
+  subs.push(ch);
+  async function refreshPlayers(){ const {data}=await sb.from('players').select('*').eq('game_id',game.id); players=data||[]; }
+  function drawLobby(){
+    const joinUrl = location.origin+location.pathname+'#join='+code;
+    app.innerHTML = `
+      <div class="card center">
+        <small>Csatlakozás kóddal ezen a linken: ${esc(location.host)}</small>
+        <div class="code" style="margin:10px 0">${code}</div>
+        <p class="muted">A résztvevők a telefonjukon ezt a linket nyitják meg és beírják a kódot + nevüket.</p>
+        <div class="players" id="pl">${players.map(p=>`<span class="chip">${esc(p.name)}</span>`).join("")}</div>
+      </div>
+      <button class="btn primary big" id="bStart" ${players.length?'':'disabled'}>Indítás (${players.length} játékos)</button>
+      <div class="sp"></div><button class="btn ghost" id="bCancel">Megszakítás</button>`;
+    document.getElementById('bStart').onclick=()=>toQuestion(0);
+    document.getElementById('bCancel').onclick=async()=>{ await sb.from('games').delete().eq('id',game.id); hostDash(); };
+  }
+  async function toQuestion(i){
+    const q=questions[i];
+    await sb.from('games').update({ status:'question', current_q:i, q_started_at:new Date().toISOString() }).eq('id',game.id);
+    game.status='question'; game.current_q=i;
+    const limit=q.time_limit_ms; const started=Date.now();
+    let answers=[];
+    const ach=sb.channel('a-'+game.id+'-'+i)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'answers',filter:'game_id=eq.'+game.id},p=>{ if(p.new.question_index===i){answers.push(p.new);draw();} })
+      .subscribe();
+    subs.push(ach);
+    function draw(){
+      const remain=Math.max(0,limit-(Date.now()-started));
+      const counts=q.options.map((_,j)=>answers.filter(a=>a.choice===j).length);
+      app.innerHTML=`
+        <div class="card">
+          <div class="q-meta"><span>Kérdés ${i+1} / ${questions.length}</span><span class="timer">${Math.ceil(remain/1000)}</span></div>
+          <div class="q-text">${esc(q.text)}</div>
+          <div class="answers">${q.options.map((o,j)=>`<div class="ans a${j}"><span class="tag">${TAGS[j]}</span>${esc(o)}<span class="cnt">${counts[j]}</span></div>`).join("")}</div>
+          <div class="bar"><span>${answers.length}/${players.length} válaszolt</span><span class="prog"><i style="width:${players.length?answers.length/players.length*100:0}%"></i></span></div>
+        </div>
+        <button class="btn primary big" id="bReveal">Eredmény mutatása</button>`;
+      document.getElementById('bReveal').onclick=reveal;
+    }
+    if(window._tick)clearInterval(window._tick);
+    window._tick=setInterval(()=>{ if(Date.now()-started>=limit){ reveal(); } else draw(); },500);
+    async function reveal(){
+      if(window._tick){clearInterval(window._tick);window._tick=null;}
+      try{sb.removeChannel(ach);}catch(e){}
+      // fetch all answers for this q
+      const {data:ans}=await sb.from('answers').select('*').eq('game_id',game.id).eq('question_index',i);
+      await refreshPlayers();
+      // compute points + update
+      for(const a of (ans||[])){
+        const correct=a.choice===q.correct_index;
+        const ms=Math.max(0,new Date(a.answered_at).getTime()-new Date(game.q_started_at||started).getTime());
+        const p=pts(correct,ms,limit);
+        if(a.points!==p) await sb.from('answers').update({points:p}).eq('id',a.id);
+        const pl=players.find(x=>x.id===a.player_id);
+        if(pl){ pl.score=(pl.score||0)+p; pl._delta=p; }
+      }
+      // persist scores
+      for(const pl of players){ await sb.from('players').update({score:pl.score}).eq('id',pl.id); }
+      await sb.from('games').update({ status:'reveal' }).eq('id',game.id);
+      game.status='reveal';
+      const counts=q.options.map((_,j)=>(ans||[]).filter(a=>a.choice===j).length);
+      const sorted=[...players].sort((a,b)=>b.score-a.score);
+      app.innerHTML=`
+        <div class="card">
+          <div class="q-meta"><span>Kérdés ${i+1} / ${questions.length}</span><span>Helyes válasz kiemelve</span></div>
+          <div class="q-text">${esc(q.text)}</div>
+          <div class="answers">${q.options.map((o,j)=>`<div class="ans a${j} ${j===q.correct_index?'':'dim'}"><span class="tag">${TAGS[j]}</span>${esc(o)}${j===q.correct_index?'<span class="tick">&#10003;</span>':`<span class="cnt">${counts[j]}</span>`}</div>`).join("")}</div>
+          <div style="margin:16px 0 4px"><strong class="q-text" style="font-size:18px">Állás</strong></div>
+          <div class="lb">${sorted.slice(0,6).map((p,k)=>`<div class="lb-row"><span class="rk">${k+1}</span><span class="nm">${esc(p.name)}</span>${p._delta>0?`<span class="d">+${p._delta}</span>`:''}<span class="pts">${p.score}</span></div>`).join("")}</div>
+        </div>
+        <button class="btn primary big" id="bNext">${i>=questions.length-1?'Végeredmény':'Következő kérdés'}</button>`;
+      document.getElementById('bNext').onclick=()=> i>=questions.length-1 ? toFinal() : toQuestion(i+1);
+    }
+  }
+  async function toFinal(){
+    await sb.from('games').update({status:'final'}).eq('id',game.id);
+    await refreshPlayers();
+    const s=[...players].sort((a,b)=>b.score-a.score);
+    app.innerHTML=`
+      <div class="card center">
+        <h2>Vége. Végeredmény</h2><div class="sp"></div>
+        <div class="lb" style="text-align:left">${s.map((p,k)=>`<div class="lb-row ${k<3?'me':''}"><span class="rk">${k+1}</span><span class="nm">${k===0?'&#127942; ':''}${esc(p.name)}</span><span class="pts">${p.score}</span></div>`).join("")}</div>
+      </div>
+      <button class="btn primary big" id="bDone">Új játék</button>`;
+    document.getElementById('bDone').onclick=hostDash;
+  }
+  await refreshPlayers();
+  drawLobby();
+}
+
+// ---------- PLAYER ----------
+async function joinScreen(prefCode){
+  cleanup();
+  app.innerHTML=`
+    <div class="card">
+      <h2>Csatlakozás</h2><div class="sp"></div>
+      <label>Játék kódja</label>
+      <input id="code" maxlength="5" value="${esc(prefCode||'')}" placeholder="pl. QFD4" style="text-transform:uppercase;font-family:var(--fh);letter-spacing:.1em">
+      <div class="sp"></div>
+      <label>A neved</label>
+      <input id="name" maxlength="24" placeholder="pl. Anna">
+      <div class="sp"></div>
+      <button class="btn primary big" id="bGo">Csatlakozás</button>
+      <div id="msg"></div>
+    </div>`;
+  document.getElementById('bGo').onclick=async()=>{
+    const code=(document.getElementById('code').value||'').trim().toUpperCase();
+    const name=(document.getElementById('name').value||'').trim();
+    const msg=document.getElementById('msg');
+    if(!code||!name){ msg.innerHTML=`<div class="err">Add meg a kódot és a neved.</div>`; return; }
+    msg.innerHTML=`<small>Csatlakozás...</small>`;
+    const {data:game}=await sb.from('games').select('*').eq('code',code).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(!game){ msg.innerHTML=`<div class="err">Nincs ilyen kódú játék. Ellenőrizd a kódot.</div>`; return; }
+    const {data:player,error}=await sb.from('players').insert({game_id:game.id,name}).select().single();
+    if(error){ msg.innerHTML=errLine(error.message); return; }
+    playLoop(game.id, player.id);
+  };
+}
+
+async function playLoop(gameId, playerId){
+  cleanup();
+  let questions=[]; let lastStatus=null; let lastQ=-2; let answered={};
+  async function loadQuestions(quizId){ const {data}=await sb.from('questions').select('*').eq('quiz_id',quizId).order('position'); questions=data||[]; }
+  async function render(game){
+    if(!questions.length && game.quiz_id) await loadQuestions(game.quiz_id);
+    if(game.status==='lobby'){
+      app.innerHTML=`<div class="card center"><div class="big">&#9203;</div><p class="muted">Csatlakoztál. Várd a kezdést...</p></div>`;
+    } else if(game.status==='question'){
+      const i=game.current_q, q=questions[i];
+      if(!q){ app.innerHTML=`<div class="card center"><p class="muted">Kérdés betöltése...</p></div>`; return; }
+      if(answered[i]!=null){ app.innerHTML=`<div class="card center"><div class="big good">&#10003;</div><p class="muted">Válasz rögzítve</p><small>Várj a többiekre...</small></div>`; return; }
+      app.innerHTML=`
+        <div class="card">
+          <div class="q-meta"><span>Kérdés ${i+1} / ${questions.length}</span></div>
+          <div class="q-text">${esc(q.text)}</div>
+          <div class="answers">${q.options.map((o,j)=>`<button class="ans a${j}" data-j="${j}"><span class="tag">${TAGS[j]}</span>${esc(o)}</button>`).join("")}</div>
+        </div>`;
+      app.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{
+        if(answered[i]!=null)return; const j=+b.dataset.j; answered[i]=j;
+        app.querySelectorAll('[data-j]').forEach(x=>x.disabled=true);
+        const {error}=await sb.from('answers').insert({game_id:gameId,player_id:playerId,question_index:i,choice:j});
+        if(error && !/duplicate/i.test(error.message)){ answered[i]=null; app.querySelectorAll('[data-j]').forEach(x=>x.disabled=false); }
+        else render(game);
+      });
+    } else if(game.status==='reveal'){
+      const i=game.current_q, q=questions[i];
+      const {data:mine}=await sb.from('answers').select('*').eq('player_id',playerId).eq('question_index',i).maybeSingle();
+      const correct = mine && q && mine.choice===q.correct_index;
+      const {data:me}=await sb.from('players').select('*').eq('id',playerId).single();
+      const {data:all}=await sb.from('players').select('id,score').eq('game_id',gameId);
+      const rank=(all||[]).sort((a,b)=>b.score-a.score).findIndex(x=>x.id===playerId)+1;
+      app.innerHTML=`<div class="card center">
+        <div class="big ${correct?'good':'bad'}">${mine?(correct?'Helyes!':'Hibás'):'Nem válaszoltál'}</div>
+        <div style="font-family:var(--fh);font-weight:700;font-size:24px">${(mine&&correct)?'+'+(mine.points||0):'+0'}</div>
+        <p class="muted">Összpontszám: <strong>${me?me.score:0}</strong> &middot; helyezés: <strong>${rank}.</strong></p>
+      </div>`;
+    } else if(game.status==='final'){
+      const {data:me}=await sb.from('players').select('*').eq('id',playerId).single();
+      const {data:all}=await sb.from('players').select('id,score').eq('game_id',gameId);
+      const rank=(all||[]).sort((a,b)=>b.score-a.score).findIndex(x=>x.id===playerId)+1;
+      app.innerHTML=`<div class="card center"><small>Vége</small><div class="big">${rank}. hely</div>
+        <div style="font-family:var(--fh);font-weight:700;font-size:22px">${me?me.score:0} pont</div>
+        <p class="muted">Köszi a játékot!</p><div class="sp"></div><button class="btn ghost" id="bHome">Főoldal</button></div>`;
+      const h=document.getElementById('bHome'); if(h) h.onclick=()=>{location.hash='';home();};
+    }
+  }
+  const {data:game}=await sb.from('games').select('*').eq('id',gameId).single();
+  if(game) await render(game);
+  const ch=sb.channel('p-'+gameId)
+    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'games',filter:'id=eq.'+gameId},p=>render(p.new))
+    .subscribe();
+  subs.push(ch);
+  // polling fallback (realtime néha késhet)
+  window._tick=setInterval(async()=>{ const {data:g}=await sb.from('games').select('*').eq('id',gameId).single(); if(g&&(g.status!==lastStatus||g.current_q!==lastQ)){ lastStatus=g.status; lastQ=g.current_q; render(g); } },2500);
+}
+
+function errCard(m){ return `<div class="card"><div class="err">Hiba: ${esc(m)}</div><div class="sp"></div><button class="btn" onclick="location.reload()">Újra</button></div>`; }
+function errLine(m){ return `<div class="err">Hiba: ${esc(m)}</div>`; }
+
+// ---------- boot / routing ----------
+function boot(){
+  const h=location.hash||"";
+  const m=h.match(/^#join=([A-Z0-9]+)/i);
+  if(m){ joinScreen(m[1].toUpperCase()); return; }
+  home();
+}
+window.addEventListener('hashchange',boot);
+boot();
+</script>
+</body>
+</html>
