@@ -167,11 +167,41 @@ async function hostDash(){
       <div style="min-width:0"><strong>${esc(q.title)}</strong></div>
       <div class="row">
         <button class="btn" data-edit="${q.id}">Szerkeszt</button>
+        <button class="btn" data-qr="${q.id}" data-title="${esc(q.title)}">QR / megosztás</button>
         <button class="btn primary" data-start="${q.id}">Indít</button>
       </div>
     </div>`).join("");
   ql.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editQuiz(b.dataset.edit));
+  ql.querySelectorAll('[data-qr]').forEach(b=>b.onclick=()=>quizQrModal(b.dataset.qr,b.dataset.title));
   ql.querySelectorAll('[data-start]').forEach(b=>b.onclick=()=>startGame(b.dataset.start));
+}
+
+// ---------- HOST: per-quiz stable QR / share link ----------
+function quizQrModal(quizId,title){
+  cleanup();
+  const url=location.origin+location.pathname+'#quiz='+quizId;
+  app.innerHTML = `
+    <div class="card center">
+      <h2 style="font-size:19px">${esc(title||'Kvíz')}</h2>
+      <small class="muted">Oszd meg ezt a QR-kódot vagy linket a résztvevőkkel. Állandó: mindig ehhez a kvízhez visz. Indításkor a kivetítőn megjelenő kódot írják be.</small>
+      <div id="qrbox" style="display:flex;justify-content:center;margin:16px 0"></div>
+      <input id="qurl" value="${esc(url)}" readonly style="text-align:center">
+      <div class="sp"></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" id="bCopy">Link másolása</button>
+        <button class="btn ghost" id="bBack">Vissza</button>
+      </div>
+      <div id="cmsg"></div>
+    </div>`;
+  const qb=document.getElementById('qrbox');
+  try{ new QRCode(qb,{text:url,width:208,height:208,colorDark:'#15171c',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M}); }
+  catch(e){ qb.innerHTML=`<small class="muted">${esc(url)}</small>`; }
+  document.getElementById('bBack').onclick=hostDash;
+  document.getElementById('bCopy').onclick=async()=>{
+    const i=document.getElementById('qurl'); i.select();
+    try{ await navigator.clipboard.writeText(i.value); document.getElementById('cmsg').innerHTML=`<div class="ok">Link másolva.</div>`; }
+    catch(e){ try{ document.execCommand('copy'); document.getElementById('cmsg').innerHTML=`<div class="ok">Link másolva.</div>`; }catch(_){ document.getElementById('cmsg').innerHTML=`<div class="err">Másold ki kézzel a fenti linket.</div>`; } }
+  };
 }
 
 // ---------- HOST: quiz editor ----------
@@ -259,14 +289,14 @@ async function startGame(quizId){
   subs.push(ch);
   async function refreshPlayers(){ const {data}=await sb.from('players').select('*').eq('game_id',game.id); players=data||[]; }
   function drawLobby(){
-    const joinUrl = location.origin+location.pathname+'#join='+code;
+    const joinUrl = location.origin+location.pathname+'#quiz='+quizId;
     app.innerHTML = `
       <div class="card center">
         <small>Olvasd be a QR-kódot, vagy nyisd meg: ${esc(location.host)}</small>
         <div id="qrbox" style="display:flex;justify-content:center;margin:14px 0"></div>
-        <small class="muted">A QR egyből ehhez a játékhoz visz, a kód előre kitöltve. Csak a név kell.</small>
+        <small class="muted">A QR a kvíz csatlakozó oldalára visz. A résztvevő beírja az alábbi kódot és a nevét.</small>
         <div class="code" style="margin:12px 0 4px">${code}</div>
-        <p class="muted" style="margin-top:4px">Vagy kézzel: nyisd meg a linket és írd be ezt a kódot + a neved.</p>
+        <p class="muted" style="margin-top:4px">Ez a játék kódja - ezt mondd be vagy mutasd a résztvevőknek.</p>
         <div class="players" id="pl">${players.map(p=>`<span class="chip">${esc(p.name)}</span>`).join("")}</div>
       </div>
       <button class="btn primary big" id="bStart" ${players.length?'':'disabled'}>Indítás (${players.length} játékos)</button>
@@ -449,11 +479,51 @@ async function playLoop(gameId, playerId){
 function errCard(m){ return `<div class="card"><div class="err">Hiba: ${esc(m)}</div><div class="sp"></div><button class="btn" onclick="location.reload()">Újra</button></div>`; }
 function errLine(m){ return `<div class="err">Hiba: ${esc(m)}</div>`; }
 
+// ---------- PLAYER: per-quiz landing (QR target) ----------
+async function participantQuizScreen(quizId){
+  cleanup();
+  app.innerHTML=`<div class="card"><p class="muted">Kvíz betöltése...</p></div>`;
+  const {data:quiz}=await sb.from('quizzes').select('id,title').eq('id',quizId).maybeSingle();
+  if(!quiz){
+    app.innerHTML=`<div class="card"><div class="err">Nincs ilyen kvíz.</div><div class="sp"></div><button class="btn" id="bh">Főoldal</button></div>`;
+    const b=document.getElementById('bh'); if(b) b.onclick=()=>{location.hash='';home();}; return;
+  }
+  app.innerHTML=`
+    <div class="card">
+      <h2 style="font-size:20px">${esc(quiz.title)}</h2>
+      <p class="muted" style="margin-top:4px">Írd be a kivetítőn megjelenő kódot és a neved a csatlakozáshoz.</p>
+      <div class="sp"></div>
+      <label>Játék kódja</label>
+      <input id="code" maxlength="5" placeholder="pl. QFD4" style="text-transform:uppercase;font-family:var(--fh);letter-spacing:.1em">
+      <div class="sp"></div>
+      <label>A neved</label>
+      <input id="name" maxlength="24" placeholder="pl. Anna">
+      <div class="sp"></div>
+      <button class="btn primary big" id="bGo">Csatlakozás</button>
+      <div id="msg"></div>
+    </div>`;
+  document.getElementById('bGo').onclick=async()=>{
+    const code=(document.getElementById('code').value||'').trim().toUpperCase();
+    const name=(document.getElementById('name').value||'').trim();
+    const msg=document.getElementById('msg');
+    if(!code||!name){ msg.innerHTML=`<div class="err">Add meg a kódot és a neved.</div>`; return; }
+    msg.innerHTML=`<small>Csatlakozás...</small>`;
+    const {data:game}=await sb.from('games').select('*').eq('code',code).order('created_at',{ascending:false}).limit(1).maybeSingle();
+    if(!game){ msg.innerHTML=`<div class="err">Nincs ilyen kódú élő játék. A vezető indítsa el a kvízt, majd próbáld újra.</div>`; return; }
+    if(game.quiz_id!==quizId){ msg.innerHTML=`<div class="err">Ez a kód egy másik kvízhez tartozik. Kérd a helyes kódot.</div>`; return; }
+    const {data:player,error}=await sb.from('players').insert({game_id:game.id,name}).select().single();
+    if(error){ msg.innerHTML=errLine(error.message); return; }
+    playLoop(game.id,player.id);
+  };
+}
+
 // ---------- boot / routing ----------
 function boot(){
   const h=location.hash||"";
-  const m=h.match(/^#join=([A-Z0-9]+)/i);
-  if(m){ joinScreen(m[1].toUpperCase()); return; }
+  let m;
+  if((m=h.match(/^#quiz=([0-9a-fA-F-]+)/))){ participantQuizScreen(m[1]); return; }
+  if(/^#admin\b/.test(h)){ adminGate(); return; }
+  if((m=h.match(/^#join=([A-Z0-9]+)/i))){ joinScreen(m[1].toUpperCase()); return; }
   home();
 }
 window.addEventListener('hashchange',boot);
