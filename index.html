@@ -352,15 +352,22 @@ async function startGame(quizId){
       game.status='reveal';
       const counts=q.options.map((_,j)=>(ans||[]).filter(a=>a.choice===j).length);
       const sorted=[...players].sort((a,b)=>b.score-a.score);
+      const nameById=Object.fromEntries(players.map(p=>[p.id,p.name]));
+      const q0=new Date(game.q_started_at||started).getTime();
+      const perQ=(ans||[]).filter(a=>a.choice===q.correct_index)
+        .map(a=>({name:nameById[a.player_id]||'?',ms:Math.max(0,new Date(a.answered_at).getTime()-q0),points:a.points||0}))
+        .sort((x,y)=>x.ms-y.ms);
       app.innerHTML=`
         <div class="card">
           <div class="q-meta"><span>Kérdés ${i+1} / ${questions.length}</span><span>Helyes válasz kiemelve</span></div>
           <div class="q-text">${esc(q.text)}</div>
           <div class="answers">${q.options.map((o,j)=>`<div class="ans a${j} ${j===q.correct_index?'':'dim'}"><span class="tag">${TAGS[j]}</span>${esc(o)}${j===q.correct_index?'<span class="tick">&#10003;</span>':`<span class="cnt">${counts[j]}</span>`}</div>`).join("")}</div>
-          <div style="margin:16px 0 4px"><strong class="q-text" style="font-size:18px">Állás</strong></div>
-          <div class="lb">${sorted.slice(0,6).map((p,k)=>`<div class="lb-row"><span class="rk">${k+1}</span><span class="nm">${esc(p.name)}</span>${p._delta>0?`<span class="d">+${p._delta}</span>`:''}<span class="pts">${p.score}</span></div>`).join("")}</div>
+          <div style="margin:16px 0 4px"><strong class="q-text" style="font-size:18px">Ennél a kérdésnél (helyes + leggyorsabb)</strong></div>
+          ${perQ.length?`<div class="lb">${perQ.slice(0,6).map((p,k)=>`<div class="lb-row ${k===0?'me':''}"><span class="rk">${k===0?'&#127942;':(k+1)}</span><span class="nm">${esc(p.name)}</span><span class="d">+${p.points}</span><span class="pts">${(p.ms/1000).toFixed(1)}s</span></div>`).join("")}</div>`:`<p class="muted">Senki nem válaszolt helyesen.</p>`}
+          <div style="margin:16px 0 4px"><strong class="q-text" style="font-size:18px">Összesített állás</strong></div>
+          <div class="lb">${sorted.slice(0,8).map((p,k)=>`<div class="lb-row"><span class="rk">${k+1}</span><span class="nm">${esc(p.name)}</span>${p._delta>0?`<span class="d">+${p._delta}</span>`:''}<span class="pts">${p.score}</span></div>`).join("")}</div>
         </div>
-        <button class="btn primary big" id="bNext">${i>=questions.length-1?'Végeredmény':'Következő kérdés'}</button>`;
+        <button class="btn primary big" id="bNext">${i>=questions.length-1?'Végeredmény':'Következő kérdés (admin)'}</button>`;
       document.getElementById('bNext').onclick=()=> i>=questions.length-1 ? toFinal() : toQuestion(i+1);
     }
   }
@@ -412,8 +419,10 @@ async function joinScreen(prefCode){
 async function playLoop(gameId, playerId){
   cleanup();
   let questions=[]; let lastStatus=null; let lastQ=-2; let answered={};
+  let qtimer=null; function stopQTimer(){ if(qtimer){clearInterval(qtimer);qtimer=null;} }
   async function loadQuestions(quizId){ const {data}=await sb.from('questions').select('*').eq('quiz_id',quizId).order('position'); questions=data||[]; }
   async function render(game){
+    stopQTimer();
     if(!questions.length && game.quiz_id) await loadQuestions(game.quiz_id);
     if(game.status==='lobby'){
       app.innerHTML=`<div class="card center"><div class="big">&#9203;</div><p class="muted">Csatlakoztál. Várd a kezdést...</p></div>`;
@@ -421,12 +430,17 @@ async function playLoop(gameId, playerId){
       const i=game.current_q, q=questions[i];
       if(!q){ app.innerHTML=`<div class="card center"><p class="muted">Kérdés betöltése...</p></div>`; return; }
       if(answered[i]!=null){ app.innerHTML=`<div class="card center"><div class="big good">&#10003;</div><p class="muted">Válasz rögzítve</p><small>Várj a többiekre...</small></div>`; return; }
+      const limit=q.time_limit_ms||20000;
+      const started=game.q_started_at?Date.parse(game.q_started_at):Date.now();
+      const deadline=started+limit;
       app.innerHTML=`
         <div class="card">
-          <div class="q-meta"><span>Kérdés ${i+1} / ${questions.length}</span></div>
+          <div class="q-meta"><span>Kérdés ${i+1} / ${questions.length}</span><span class="timer" id="ptimer">${(Math.max(0,deadline-Date.now())/1000).toFixed(1)}</span></div>
           <div class="q-text">${esc(q.text)}</div>
           <div class="answers">${q.options.map((o,j)=>`<button class="ans a${j}" data-j="${j}"><span class="tag">${TAGS[j]}</span>${esc(o)}</button>`).join("")}</div>
         </div>`;
+      const tEl=document.getElementById('ptimer');
+      qtimer=setInterval(()=>{ const r=Math.max(0,deadline-Date.now()); if(tEl){ tEl.textContent=(r/1000).toFixed(1); tEl.style.color = r<3000 ? '#e8403a' : ''; } if(r<=0) stopQTimer(); },100);
       app.querySelectorAll('[data-j]').forEach(b=>b.onclick=async()=>{
         if(answered[i]!=null)return; const j=+b.dataset.j; answered[i]=j;
         app.querySelectorAll('[data-j]').forEach(x=>x.disabled=true);
@@ -442,13 +456,19 @@ async function playLoop(gameId, playerId){
       const {data:all}=await sb.from('players').select('id,name,score').eq('game_id',gameId);
       const sorted=(all||[]).slice().sort((a,b)=>(b.score||0)-(a.score||0));
       const rank=sorted.findIndex(x=>x.id===playerId)+1;
+      const {data:qans}=await sb.from('answers').select('player_id,choice,points').eq('game_id',gameId).eq('question_index',i);
+      const nameById=Object.fromEntries((all||[]).map(p=>[p.id,p.name]));
+      const perQ=(qans||[]).filter(a=>q&&a.choice===q.correct_index).map(a=>({name:nameById[a.player_id]||'?',points:a.points||0,me:a.player_id===playerId})).sort((x,y)=>y.points-x.points);
+      const perQlb=perQ.length?perQ.slice(0,6).map((p,k)=>`<div class="lb-row ${p.me?'me':''}"><span class="rk">${k===0?'&#127942;':(k+1)}</span><span class="nm">${esc(p.name)}</span><span class="d">+${p.points}</span></div>`).join(""):`<p class="muted">Senki nem válaszolt helyesen.</p>`;
       const lb=sorted.slice(0,6).map((p,k)=>`<div class="lb-row ${p.id===playerId?'me':''}"><span class="rk">${k+1}</span><span class="nm">${esc(p.name)}</span><span class="pts">${p.score||0}</span></div>`).join("");
       const meOut = rank>6 ? `<div class="lb-row me"><span class="rk">${rank}</span><span class="nm">${esc(me?me.name:'Te')}</span><span class="pts">${me?me.score:0}</span></div>` : '';
       app.innerHTML=`<div class="card center">
         <div class="big ${correct?'good':'bad'}">${mine?(correct?'Helyes!':'Hibás'):'Nem válaszoltál'}</div>
         <div style="font-family:var(--fh);font-weight:700;font-size:24px">${(mine&&correct)?'+'+(mine.points||0):'+0'}</div>
         <p class="muted">Összpontszám: <strong>${me?me.score:0}</strong> &middot; helyezés: <strong>${rank}.</strong></p>
-        <div style="margin:14px 0 4px"><strong class="q-text" style="font-size:17px">Állás</strong></div>
+        <div style="margin:14px 0 4px"><strong class="q-text" style="font-size:17px">Ennél a kérdésnél</strong></div>
+        <div class="lb" style="text-align:left">${perQlb}</div>
+        <div style="margin:14px 0 4px"><strong class="q-text" style="font-size:17px">Összesített állás</strong></div>
         <div class="lb" style="text-align:left">${lb}${meOut}</div>
       </div>`;
     } else if(game.status==='final'){
